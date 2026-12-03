@@ -56,34 +56,35 @@ namespace SPN_ImGUI {
 
 		void Config() {
 			ImGui::Begin("Show Power Name");
-			ImGui::ColorEdit3("Color", &SPN_Config::color[0]);
-			ImGui::SliderFloat("##Opacity", &SPN_Config::alpha, Const::zero, Const::one);
-			InputLine; ImGui::InputFloat("Opacity", &SPN_Config::alpha);
-			ImGui::SliderFloat("##Size", &SPN_Config::fontSize, Const::one, Const::maxFontSize);
-			InputLine; ImGui::InputFloat("Size", &SPN_Config::fontSize);
+			ImGui::ColorEdit3("Color", &SPN_Config::main.color[0]);
+			ImGui::SliderFloat("##Opacity", &SPN_Config::main.alpha, Const::zero, Const::one);
+			InputLine; ImGui::InputFloat("Opacity", &SPN_Config::main.alpha);
+			ImGui::SliderFloat("##Size", &SPN_Config::main.fontSize, Const::one, Const::maxFontSize);
+			InputLine; ImGui::InputFloat("Size", &SPN_Config::main.fontSize);
 			ImGui::TextUnformatted("Anchor");
 			for (std::int32_t row = 0; row < Const::anchorGrid; row++) {
 				for (std::int32_t column = 0; column < Const::anchorGrid; column++) {
 					auto index = row * Const::anchorGrid + column;
 					if (column != 0) SameLine;
 					ImGui::PushID(index);
-					ImGui::RadioButton("##Anchor", &SPN_Config::anchor, index);
+					ImGui::RadioButton("##Anchor", &SPN_Config::main.anchor, index);
 					ImGui::PopID();
 				}
 			}
 			auto clipRect = ImGui::GetMainViewport()->WorkSize;
-			ImGui::SliderFloat("##PosX", &SPN_Config::position.x, Const::zero, clipRect.x);
-			InputLine; ImGui::InputFloat("Pos X", &SPN_Config::position.x);
-			ImGui::SliderFloat("##PosY", &SPN_Config::position.y, Const::zero, clipRect.y);
-			InputLine; ImGui::InputFloat("Pos Y", &SPN_Config::position.y);
-			ImGui::SliderFloat("##Rotation", &SPN_Config::rotation, -Const::deg180, Const::deg180, "%.1f deg");
-			InputLine; ImGui::InputFloat("Rotation", &SPN_Config::rotation);
-			ImGui::SliderFloat("##TiltX", &SPN_Config::pitch, -Const::deg90, Const::deg90, "%.1f deg");
-			InputLine; ImGui::InputFloat("Tilt X (pitch)", &SPN_Config::pitch);
-			ImGui::SliderFloat("##TiltY", &SPN_Config::yaw, -Const::deg90, Const::deg90, "%.1f deg");
-			InputLine; ImGui::InputFloat("Tilt Y (yaw)", &SPN_Config::yaw);
-			ImGui::SliderFloat("##Perspective", &SPN_Config::distance, Const::minDistance, Const::maxDistance, "%.0f px");
-			InputLine; ImGui::InputFloat("Perspective", &SPN_Config::distance);
+			ImGui::SliderFloat("##PosX", &SPN_Config::main.position.x, Const::zero, clipRect.x);
+			InputLine; ImGui::InputFloat("Pos X", &SPN_Config::main.position.x);
+			ImGui::SliderFloat("##PosY", &SPN_Config::main.position.y, Const::zero, clipRect.y);
+			InputLine; ImGui::InputFloat("Pos Y", &SPN_Config::main.position.y);
+			ImGui::SliderFloat("##Rotation", &SPN_Config::main.rotation, -Const::deg180, Const::deg180, "%.1f deg");
+			InputLine; ImGui::InputFloat("Rotation", &SPN_Config::main.rotation);
+			ImGui::SliderFloat("##TiltX", &SPN_Config::main.pitch, -Const::deg90, Const::deg90, "%.1f deg");
+			InputLine; ImGui::InputFloat("Tilt X (pitch)", &SPN_Config::main.pitch);
+			ImGui::SliderFloat("##TiltY", &SPN_Config::main.yaw, -Const::deg90, Const::deg90, "%.1f deg");
+			InputLine; ImGui::InputFloat("Tilt Y (yaw)", &SPN_Config::main.yaw);
+			ImGui::SliderFloat("##Perspective", &SPN_Config::main.distance, Const::minDistance, Const::maxDistance, "%.0f px");
+			InputLine; ImGui::InputFloat("Perspective", &SPN_Config::main.distance);
+			ImGui::Checkbox("Draw the name above UI", &SPN_Config::main.aboveUI);
 			if (ImGui::Button("Save", Const::buttonSize)) SPN_Config::Save(false);
 			SameLine; if (ImGui::Button("Load", Const::buttonSize)) SPN_Config::Load(false);
 			SameLine; if (ImGui::Button("Reset", Const::buttonSize)) SPN_Config::Reset(false);
@@ -126,17 +127,17 @@ namespace SPN_ImGUI {
 			ImGui::PopStyleVar(Const::numStyles);
 			ImGui::BringWindowToDisplayBack(ImGui::GetCurrentWindow());
 			ImDrawList* drawList = ImGui::GetWindowDrawList();
-			ImVec2 pivot = SPN_Config::position;
-			auto anchorX = float(SPN_Config::anchor % Const::anchorGrid) * Const::half;
-			auto anchorY = float(SPN_Config::anchor / Const::anchorGrid) * Const::half;
-			float cr = cosf(SPN_Config::rotation * Const::deg2Rad), sr = sinf(SPN_Config::rotation * Const::deg2Rad);
-			float cp = cosf(SPN_Config::pitch * Const::deg2Rad), sp = sinf(SPN_Config::pitch * Const::deg2Rad);
-			float cy = cosf(SPN_Config::yaw * Const::deg2Rad), sy = sinf(SPN_Config::yaw * Const::deg2Rad);
+			ImVec2 pivot = SPN_Config::main.position;
+			auto anchorX = float(SPN_Config::main.anchor % Const::anchorGrid) * Const::half;
+			auto anchorY = float(SPN_Config::main.anchor / Const::anchorGrid) * Const::half;
+			float cr = cosf(SPN_Config::main.rotation * Const::deg2Rad), sr = sinf(SPN_Config::main.rotation * Const::deg2Rad);
+			float cp = cosf(SPN_Config::main.pitch * Const::deg2Rad), sp = sinf(SPN_Config::main.pitch * Const::deg2Rad);
+			float cy = cosf(SPN_Config::main.yaw * Const::deg2Rad), sy = sinf(SPN_Config::main.yaw * Const::deg2Rad);
 			auto Project = [&](float x0, float y0) {
 				float x1 = x0 * cr - y0 * sr, y1 = x0 * sr + y0 * cr;  // roll
 				float x2 = x1 * cy, z2 = x1 * sy;                      // yaw
 				float y3 = y1 * cp + z2 * sp, z3 = -y1 * sp + z2 * cp; // pitch
-				float scale = SPN_Config::distance / fmaxf(SPN_Config::distance + z3, Const::one);
+				float scale = SPN_Config::main.distance / fmaxf(SPN_Config::main.distance + z3, Const::one);
 				return ImVec2(x2 * scale, y3 * scale);
 			};
 			ImVec2 maxSize = SPN_Config::targetFont->CalcTextSizeA(Const::maxFontSize, FLT_MAX, Const::zero, newData);
@@ -155,7 +156,7 @@ namespace SPN_ImGUI {
 				bool resultY = (maxBox.y - minBox.y) <= clipRect.y;
 				return (resultX && resultY);
 			};
-			float localSize = SPN_Config::fontSize;
+			float localSize = SPN_Config::main.fontSize;
 			if (!Fits(localSize)) {
 				float low = Const::one, high = localSize;
 				for (std::int32_t index = 0; index < Const::maxSteps; index++) {
@@ -178,7 +179,7 @@ namespace SPN_ImGUI {
 			drawList->AddText(
 				SPN_Config::targetFont, localSize,
 				ImVec2(pivot.x - calcSize.x * anchorX, pivot.y - calcSize.y * anchorY),
-				ImGui::GetColorU32(ImVec4(SPN_Config::color.red, SPN_Config::color.green, SPN_Config::color.blue, SPN_Config::alpha)), newData
+				ImGui::GetColorU32(ImVec4(SPN_Config::main.color.red, SPN_Config::main.color.green, SPN_Config::main.color.blue, SPN_Config::main.alpha)), newData
 			);
 			drawList->PopClipRect();
 			auto vertexEnd = drawList->VtxBuffer.Size;
@@ -248,7 +249,7 @@ namespace SPN_ImGUI {
 				if (keyCode == ImGuiKey_None) return;
 				bool keyDown = button->value;
 				bool toggle = false;
-				if (keyCode == SPN_Config::keyCode) {
+				if (keyCode == SPN_Config::main.keyCode) {
 					if (keyDown) {
 						if (keyListener) {
 							keyListener = false;
@@ -312,9 +313,11 @@ namespace SPN_ImGUI {
 						case 0xB:
 							configIO->AddKeyAnalogEvent(left ? ImGuiKey_GamepadLStickLeft : ImGuiKey_GamepadLStickRight, true, xAbs);
 							configIO->AddKeyAnalogEvent(down ? ImGuiKey_GamepadLStickDown : ImGuiKey_GamepadLStickUp, true, yAbs);
+							break;
 						case 0xC:
 							configIO->AddKeyAnalogEvent(left ? ImGuiKey_GamepadRStickLeft : ImGuiKey_GamepadRStickRight, true, xAbs);
 							configIO->AddKeyAnalogEvent(down ? ImGuiKey_GamepadRStickDown : ImGuiKey_GamepadRStickUp, true, yAbs);
+							break;
 					}
 					stick->strUserEvent = "";
 					stick->idCode = -1;

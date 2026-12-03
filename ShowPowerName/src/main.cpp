@@ -11,7 +11,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse) {
 	auto gameVersion = a_sfse->RuntimeVersion().string(".");
 	REX::INFO("{} v{}", gameName, gameVersion);
 	SPN_Utility::SetupStrings();
-	SPN_Config::Load(true);
+	SPN_Config::Launch();
 	SPN_Hooks::Install();
 	return true;
 }

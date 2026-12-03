@@ -64,7 +64,6 @@ namespace SPN_Utility {
 	}
 
 	bool GetHudState() {
-		bool result = false;
 		// statics
 		static auto menuName = "HUDMenu";
 		static auto ui = RE::UI::GetSingleton();
@@ -73,40 +72,44 @@ namespace SPN_Utility {
 		auto VisibleMenu = [](RE::IMenu* arg) { return *GetMember<bool>(arg, 0xCD) && *GetMember<bool>(arg, 0xCE); };
 		// execution
 		if (ui && VisibleUI(ui)) if (auto hud = ui->GetMenu(menuName).get(); hud && VisibleMenu(hud)) {
-			using ArrayType = RE::BSTArray<RE::BSFixedString>;
-			auto& hudModes = *GetMember<ArrayType>(hud, 0x358);
-			result = [&]() {
+			bool bMenus = [&]() {
+				for (auto& menu : SPN_Data::BlockMenus)
+					if (ui->IsMenuOpen(menu))
+						return true;
+				return false;
+			}();
+			bool bModes = [&]() {
+				using ArrayType = RE::BSTArray<RE::BSFixedString>;
+				auto& hudModes = *GetMember<ArrayType>(hud, 0x358);
 				for (auto& mode : hudModes)
 					if (auto data = mode.data(); data)
 						if (SPN_Data::BlockModes.contains(data))
-							return false;
-				return true;
+							return true;
+				return false;
 			}();
+			if (!bMenus && !bModes) return true;
 		}
-		return result;
+		return false;
 	}
 
-	std::string GetModuleName(auto address) {
+	std::string GetModuleName(std::uintptr_t address) {
 		std::string result;
 		HMODULE hModule = NULL;
-		if (auto good = GetModuleHandleExA(0x2 + 0x4, (LPCSTR)address, &hModule); good && hModule) {
-			auto path = [&]() {
-				std::uint32_t size = MAX_PATH;
-				std::wstring buffer;
-				while (true) {
-					buffer.resize(size);
-					std::uint32_t copied = GetModuleFileNameW(hModule, &buffer[0], size);
-					if (copied == 0) {
-						buffer.clear();
-						break;
-					} else if (copied < size) {
-						buffer.resize(copied);
-						break;
-					}
-					size *= 2;
+		if (bool good = GetModuleHandleExA(0x2 + 0x4, (LPCSTR)address, &hModule); good && hModule) {
+			std::uint32_t size = MAX_PATH;
+			std::wstring path;
+			while (true) {
+				path.resize(size);
+				std::uint32_t copied = GetModuleFileNameW(hModule, &path[0], size);
+				if (copied == 0) {
+					path.clear();
+					break;
+				} else if (copied < size) {
+					path.resize(copied);
+					break;
 				}
-				return buffer;
-			}();
+				size += MAX_PATH;
+			}
 			result = std::filesystem::path(path).filename().string();
 		}
 		return result.size() ? result : "???";

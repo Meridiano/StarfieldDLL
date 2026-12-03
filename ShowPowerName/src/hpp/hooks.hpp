@@ -124,7 +124,7 @@ namespace SPN_Hooks {
 		static void NEW(SPN_Data::ScaleformRenderPass* renderPass, std::uintptr_t renderPassData) {
 			static ID3D12GraphicsCommandList* savedCommandList = nullptr;
 			static REL::Relocation<bool*> ready{ REL::ID(934195) };
-			if (*ready && SPN_DirectX::State::initDone) {
+			if (*ready && SPN_DirectX::State::initDone && !SPN_Config::main.aboveUI) {
 				if (auto cmdList = SPN_Utility::GetGraphicsCommandList(renderPassData); cmdList) {
 					if (cmdList != savedCommandList && SPN_Utility::GetHudState()) {
 						SPN_ImGUI::RenderLayer(SPN_ImGUI::targetLP, nullptr);

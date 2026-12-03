@@ -3,21 +3,26 @@
 
 namespace SPN_Config {
 
-	// regular
-	RE::NiColor color = { 1.0F, 1.0F, 1.0F };
-	float alpha = 1.0F;
-	float fontSize = 23.0F;
-	std::int32_t anchor = 6;
-	ImVec2 position = { 1565.0F, 921.0F };
-	float rotation = 3.3F;
-	float pitch = 0.0F;
-	float yaw = 0.0F;
-	float distance = 1500.0F;
-	// special
-	std::int32_t keyCode = ImGuiKey_None;
-	// unmanaged
-	ImFont* targetFont = nullptr;
+	struct ConfigStruct {
+		// regular
+		RE::NiColor color = { 1.0F, 1.0F, 1.0F };
+		float alpha = 1.0F;
+		float fontSize = 23.0F;
+		std::int32_t anchor = 6;
+		ImVec2 position = { 1565.0F, 921.0F };
+		float rotation = 3.3F;
+		float pitch = 0.0F;
+		float yaw = 0.0F;
+		float distance = 1500.0F;
+		bool aboveUI = false;
+		// special
+		std::int32_t keyCode = ImGuiKey_None;
+	};
 
+	ImFont* targetFont = nullptr;
+	static ConfigStruct main = {};
+	static ConfigStruct reset = {};
+	
 	namespace {
 
 		toml::table GetRoot() {
@@ -41,7 +46,7 @@ namespace SPN_Config {
 		}
 
 		void AssignValue(toml::table* section, std::string_view name, std::string_view key, auto& value) {
-			value = section->operator[](key).value_or(value);
+			value = (*section)[key].value_or(value);
 			REX::INFO("Option [{}]{} = {}", name, key, value);
 		}
 
@@ -52,23 +57,24 @@ namespace SPN_Config {
 		auto root = GetRoot();
 		static std::string general = "General";
 		if (auto section = GetSection(root, general); section) {
-			InsertValue(section, general, "fColorRed", color.red);
-			InsertValue(section, general, "fColorGreen", color.green);
-			InsertValue(section, general, "fColorBlue", color.blue);
-			InsertValue(section, general, "fAlpha", alpha);
-			InsertValue(section, general, "fFontSize", fontSize);
-			InsertValue(section, general, "iAnchor", anchor);
-			InsertValue(section, general, "fPositionX", position.x);
-			InsertValue(section, general, "fPositionY", position.y);
-			InsertValue(section, general, "fRotation", rotation);
-			InsertValue(section, general, "fPitch", pitch);
-			InsertValue(section, general, "fYaw", yaw);
-			InsertValue(section, general, "fDistance", distance);
+			InsertValue(section, general, "fColorRed", main.color.red);
+			InsertValue(section, general, "fColorGreen", main.color.green);
+			InsertValue(section, general, "fColorBlue", main.color.blue);
+			InsertValue(section, general, "fAlpha", main.alpha);
+			InsertValue(section, general, "fFontSize", main.fontSize);
+			InsertValue(section, general, "iAnchor", main.anchor);
+			InsertValue(section, general, "fPositionX", main.position.x);
+			InsertValue(section, general, "fPositionY", main.position.y);
+			InsertValue(section, general, "fRotation", main.rotation);
+			InsertValue(section, general, "fPitch", main.pitch);
+			InsertValue(section, general, "fYaw", main.yaw);
+			InsertValue(section, general, "fDistance", main.distance);
+			InsertValue(section, general, "bAboveUI", main.aboveUI);
 		}
 		if (special) {
 			static std::string control = "Control";
 			if (auto section = GetSection(root, control); section) {
-				InsertValue(section, control, "iKeyCode", (std::uint32_t)keyCode);
+				InsertValue(section, control, "iKeyCode", (std::uint32_t)main.keyCode);
 			}
 		}
 		static auto fmtFlags = toml::toml_formatter::default_flags | toml::format_flags::relaxed_float_precision;
@@ -82,42 +88,48 @@ namespace SPN_Config {
 		auto root = GetRoot();
 		static std::string general = "General";
 		if (auto section = GetSection(root, general); section) {
-			AssignValue(section, general, "fColorRed", color.red);
-			AssignValue(section, general, "fColorGreen", color.green);
-			AssignValue(section, general, "fColorBlue", color.blue);
-			AssignValue(section, general, "fAlpha", alpha);
-			AssignValue(section, general, "fFontSize", fontSize);
-			AssignValue(section, general, "iAnchor", anchor);
-			AssignValue(section, general, "fPositionX", position.x);
-			AssignValue(section, general, "fPositionY", position.y);
-			AssignValue(section, general, "fRotation", rotation);
-			AssignValue(section, general, "fPitch", pitch);
-			AssignValue(section, general, "fYaw", yaw);
-			AssignValue(section, general, "fDistance", distance);
+			AssignValue(section, general, "fColorRed", main.color.red);
+			AssignValue(section, general, "fColorGreen", main.color.green);
+			AssignValue(section, general, "fColorBlue", main.color.blue);
+			AssignValue(section, general, "fAlpha", main.alpha);
+			AssignValue(section, general, "fFontSize", main.fontSize);
+			AssignValue(section, general, "iAnchor", main.anchor);
+			AssignValue(section, general, "fPositionX", main.position.x);
+			AssignValue(section, general, "fPositionY", main.position.y);
+			AssignValue(section, general, "fRotation", main.rotation);
+			AssignValue(section, general, "fPitch", main.pitch);
+			AssignValue(section, general, "fYaw", main.yaw);
+			AssignValue(section, general, "fDistance", main.distance);
+			AssignValue(section, general, "bAboveUI", main.aboveUI);
 		}
 		if (special) {
 			static std::string control = "Control";
 			if (auto section = GetSection(root, control); section) {
-				AssignValue(section, control, "iKeyCode", keyCode);
+				AssignValue(section, control, "iKeyCode", main.keyCode);
 			}
 		}
 	}
 
 	void Reset(bool special) {
-		REX::INFO("Reset config to defaults / {:X}", special);
-		// regular
-		color = { 1.0F, 1.0F, 1.0F };
-		alpha = 1.0F;
-		fontSize = 23.0F;
-		anchor = 6;
-		position = { 1565.0F, 921.0F };
-		rotation = 3.3F;
-		pitch = 0.0F;
-		yaw = 0.0F;
-		distance = 1500.0F;
+		REX::INFO("Reset config to initial / {:X}", special);
+		main.color = reset.color;
+		main.alpha = reset.alpha;
+		main.fontSize = reset.fontSize;
+		main.anchor = reset.anchor;
+		main.position = reset.position;
+		main.rotation = reset.rotation;
+		main.pitch = reset.pitch;
+		main.yaw = reset.yaw;
+		main.distance = reset.distance;
+		main.aboveUI = reset.aboveUI;
 		if (special) {
-			keyCode = ImGuiKey_None;
+			main.keyCode = reset.keyCode;
 		}
+	}
+
+	void Launch() {
+		Load(true);
+		reset = main;
 	}
 
 }

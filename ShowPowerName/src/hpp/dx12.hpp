@@ -58,11 +58,11 @@ namespace SPN_DirectX {
 			SPN_ImGUI::ShutdownLayer(SPN_ImGUI::targetLP);
 		}
 		// reset
-		auto prevProc = (WNDPROC)SetWindowLongPtrW(desc->OutputWindow, GWLP_WNDPROC, (LONG_PTR)WindowProcedure);
-		if (static bool once = true; once) {
-			REX::INFO("Previous WNDPROC is {:X} / {}", (LONG_PTR)prevProc, SPN_Utility::GetModuleName(prevProc));
-			State::wndProc = prevProc;
-			once = false;
+		auto prevProc = SetWindowLongPtrW(desc->OutputWindow, GWLP_WNDPROC, (LONG_PTR)WindowProcedure);
+		if (!prevProc) REX::FAIL("Previous WNDPROC not found");
+		else if (!State::wndProc) {
+			REX::INFO("Previous WNDPROC is {:X} / {}", prevProc, SPN_Utility::GetModuleName(prevProc));
+			State::wndProc = (WNDPROC)prevProc;
 		}
 		State::queue = State::threadQueue;
 		State::device.Reset();
@@ -115,6 +115,7 @@ namespace SPN_DirectX {
 			return false;
 		}();
 		if (needSetup) Setup(swapChain.Get(), &desc);
+		bool drawTarget = SPN_Config::main.aboveUI && SPN_Utility::GetHudState();
 		// make frame
 		ComPtr<ID3D12Resource> backBuffer;
 		auto index = swapChain->GetCurrentBackBufferIndex();
@@ -122,6 +123,7 @@ namespace SPN_DirectX {
 		auto rtv = State::rtvHeap->GetCPUDescriptorHandleForHeapStart();
 		rtv.ptr += index * State::device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 		State::device->CreateRenderTargetView(backBuffer.Get(), nullptr, rtv);
+		if (drawTarget) SPN_ImGUI::RenderLayer(SPN_ImGUI::targetLP, nullptr);
 		SPN_ImGUI::RenderLayer(SPN_ImGUI::configLP, nullptr);
 		// make commands and finalize frame
 		State::allocator->Reset();
@@ -133,12 +135,14 @@ namespace SPN_DirectX {
 		State::list->OMSetRenderTargets(1, &rtv, false, nullptr);
 		ID3D12DescriptorHeap* heaps[] = { State::srvHeap.Get() };
 		State::list->SetDescriptorHeaps(1, heaps);
-		SPN_ImGUI::RenderLayer(SPN_ImGUI::configLP, State::list.Get());
+		auto newList = State::list.Get();
+		if (drawTarget) SPN_ImGUI::RenderLayer(SPN_ImGUI::targetLP, newList);
+		SPN_ImGUI::RenderLayer(SPN_ImGUI::configLP, newList);
 		// execute commands
 		std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
 		State::list->ResourceBarrier(1, &barrier);
 		State::list->Close();
-		ID3D12CommandList* lists[] = { State::list.Get() };
+		ID3D12CommandList* lists[] = { newList };
 		State::queue->ExecuteCommandLists(1, lists);
 		// done
 		WaitGpu();

@@ -134,6 +134,11 @@ namespace SPN_Data {
 		"WorkshopMode"
 	};
 
+	std::unordered_set<std::string> BlockMenus = {
+		"FaderMenu",
+		"LoadingMenu"
+	};
+
 	class MouseMoveEvent : public RE::IDEvent {
 	public:
 		virtual ~MouseMoveEvent();
