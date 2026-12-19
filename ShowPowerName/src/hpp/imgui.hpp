@@ -22,7 +22,7 @@ namespace SPN_ImGUI {
 		// gui
 		constexpr float inputWidth  = 100.0F;
 		constexpr float buttonWidth = inputWidth * half;
-		constexpr float midWheel = float(ImGuiKey_MouseWheelX + ImGuiKey_MouseWheelY) * half;
+		constexpr float midWheel    = float(ImGuiKey_MouseWheelX + ImGuiKey_MouseWheelY) * half;
 		// font
 		constexpr float maxFontSize = 512.0F;
 		// degrees
@@ -273,9 +273,11 @@ namespace SPN_ImGUI {
 					case ImGuiKey_GamepadR2:
 						configIO->AddKeyAnalogEvent(keyCode, keyDown, Const::half);
 						break;
-					default:
-						configIO->AddKeyEvent(keyCode, keyDown);
-						break;
+					default: {
+						bool mouse = (keyCode >= ImGuiKey_MouseLeft) && (keyCode <= ImGuiKey_MouseX2);
+						if (mouse) configIO->AddMouseButtonEvent(std::int32_t(keyCode - ImGuiKey_MouseLeft), keyDown);
+						else configIO->AddKeyEvent(keyCode, keyDown);
+					}   break;
 				}
 			}
 			if constexpr (type == RE::InputEvent::EventType::kMouseMove) {
