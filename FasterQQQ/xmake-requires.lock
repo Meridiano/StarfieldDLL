@@ -1,0 +1,50 @@
+{
+    __meta__ = {
+        version = "1.0"
+    },
+    ["windows|x64"] = {
+        ["cmake#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "16d42bd40de9d9704e74f3e3f00d978949116cb5",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "4.2.0"
+        },
+        ["ninja#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "16d42bd40de9d9704e74f3e3f00d978949116cb5",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "1.13.2"
+        },
+        ["safetyhook_27DEC2026#f56260b5"] = {
+            version = "v0.9.0"
+        },
+        ["spdlog v1.16.0#09c8c173"] = {
+            repo = {
+                branch = "master",
+                commit = "d436e4387e114e6b156e37da08fad9caf063668c",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v1.16.0"
+        },
+        ["zycore-c v1.5.0#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "16d42bd40de9d9704e74f3e3f00d978949116cb5",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v1.5.0"
+        },
+        ["zydis 4.1.0#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "16d42bd40de9d9704e74f3e3f00d978949116cb5",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v4.1.0"
+        }
+    }
+}
