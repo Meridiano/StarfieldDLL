@@ -110,6 +110,7 @@ namespace SPN_Data {
 	};
 
 	std::unordered_set<std::string> BlockModes = {
+		"BookMode",
 		"CharGen_Init",
 		"CharGen_PreWatch",
 		"ContainerMode",

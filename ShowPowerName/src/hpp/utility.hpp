@@ -62,16 +62,27 @@ namespace SPN_Utility {
 		REL::Relocation<T*> reloc{ address };
 		return reloc.get();
 	}
+	
+	template <typename T>
+	bool Visible(T arg) {
+		if (!arg) return false;
+		if constexpr (std::is_same<T, RE::UI*>::value) {
+			return *GetMember<bool>(arg, 0x53A);
+		}
+		if constexpr (std::is_same<T, RE::IMenu*>::value) {
+			bool visA = *GetMember<bool>(arg, 0xCD);
+			bool visB = *GetMember<bool>(arg, 0xCE);
+			return (visA && visB);
+		}
+		throw std::runtime_error("Unknown template type");
+	}
 
 	bool GetHudState() {
 		// statics
 		static auto menuName = "HUDMenu";
 		static auto ui = RE::UI::GetSingleton();
-		// lambdas
-		auto VisibleUI = [](RE::UI* arg) { return *GetMember<bool>(arg, 0x53A); };
-		auto VisibleMenu = [](RE::IMenu* arg) { return *GetMember<bool>(arg, 0xCD) && *GetMember<bool>(arg, 0xCE); };
 		// execution
-		if (ui && VisibleUI(ui)) if (auto hud = ui->GetMenu(menuName).get(); hud && VisibleMenu(hud)) {
+		if (Visible(ui)) if (auto hud = ui->GetMenu(menuName).get(); Visible(hud)) {
 			bool bMenus = [&]() {
 				for (auto& menu : SPN_Data::BlockMenus)
 					if (ui->IsMenuOpen(menu))
@@ -80,8 +91,8 @@ namespace SPN_Utility {
 			}();
 			bool bModes = [&]() {
 				using ArrayType = RE::BSTArray<RE::BSFixedString>;
-				auto& hudModes = *GetMember<ArrayType>(hud, 0x358);
-				for (auto& mode : hudModes)
+				auto hudModes = GetMember<ArrayType>(hud, 0x358);
+				for (auto& mode : *hudModes)
 					if (auto data = mode.data(); data)
 						if (SPN_Data::BlockModes.contains(data))
 							return true;

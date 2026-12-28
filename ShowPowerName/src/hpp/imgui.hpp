@@ -65,7 +65,7 @@ namespace SPN_ImGUI {
 			for (std::int32_t row = 0; row < Const::anchorGrid; row++) {
 				for (std::int32_t column = 0; column < Const::anchorGrid; column++) {
 					auto index = row * Const::anchorGrid + column;
-					if (column != 0) SameLine;
+					if (column) SameLine;
 					ImGui::PushID(index);
 					ImGui::RadioButton("##Anchor", &SPN_Config::main.anchor, index);
 					ImGui::PopID();
