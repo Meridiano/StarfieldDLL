@@ -3,6 +3,7 @@
 + ConComRunTextReplacement
 + ConsoleCommandRunner
 + EasyCraft
++ FasterQQQ
 + FontConfigSFSE
 + InfiniteBoostFuel
 + PapyrusIniManipulator
