@@ -1,7 +1,7 @@
 -- xmake requirement
 set_xmakever("3.0.0")
 
--- 
+-- new safetyhook
 package("safetyhook_27DEC2026")
     set_base("safetyhook")
     add_versions("v0.9.0", "e2aa11232745eb640f62cc93cd89a35aa6ed5dbc1ec281b8cebfe0b0dc0f66bc")
@@ -32,7 +32,7 @@ target("FasterQQQ")
     add_rules("commonlibsf.plugin", {
         name = "FasterQQQ",
         author = "Meridiano",
-        description = "Replace QQQ with process termination",
+        description = "Add process termination to QQQ",
         email = "discord:@meridiano",
         options = {
             address_library = true,

@@ -25,8 +25,8 @@ public:
 struct QuitGamePapyrusHook {
 private:
 	using RType = void;
-	static RType NEW(RE::BSScript::IVirtualMachine* vm, std::uint64_t stack) {
-		OLD.call<RType>(vm, stack);
+	static RType NEW(RE::BSScript::IVirtualMachine* vm, std::uint64_t stack, void* debug) {
+		OLD.call<RType>(vm, stack, debug);
 		auto source = std::format("Papyrus:{}", stack);
 		SharedTermination(source);
 	}
