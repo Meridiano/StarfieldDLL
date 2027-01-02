@@ -50,4 +50,13 @@ namespace DEM_Data {
 	};
 	static_assert(sizeof(CursorMoveEvent) == 0x40);
 
+	class MouseMoveEvent : public RE::IDEvent {
+	public:
+		virtual ~MouseMoveEvent();
+		// members
+		std::int32_t deltaX;
+		std::int32_t deltaY;
+	};
+	static_assert(sizeof(MouseMoveEvent) == 0x40);
+
 }

@@ -49,17 +49,63 @@ namespace DEM_Utility {
 		return false;
 	}
 
+	float MouseSensitivity() {
+		if (static auto prefs = RE::INIPrefSettingCollection::GetSingleton(); prefs)
+			if (static auto setting = prefs->GetSetting("fMouseHeadingSensitivity:Controls"); setting)
+				return setting->GetFloat();
+		return 0.0F;
+	}
+
+	template <typename T>
+	T* GetMember(const void* base, std::ptrdiff_t offset) {
+		auto address = std::uintptr_t(base) + offset;
+		REL::Relocation<T*> reloc{ address };
+		return reloc.get();
+	}
+
+	namespace CursorMenu {
+
+		LPCSTR menuName = "CursorMenu";
+		std::uint32_t offsetA = 0xCD;
+		std::uint32_t offsetB = 0xCE;
+
+		bool GET() {
+			if (static auto ui = RE::UI::GetSingleton(); ui) {
+				if (auto menu = ui->GetMenu(menuName).get(); menu) {
+					auto ptrA = GetMember<bool>(menu, offsetA);
+					auto ptrB = GetMember<bool>(menu, offsetB);
+					return (*ptrA && *ptrB);
+				}
+			}
+			return false;
+		}
+		
+		void SET(bool arg) {
+			if (static auto ui = RE::UI::GetSingleton(); ui) {
+				if (auto menu = ui->GetMenu(menuName).get(); menu) {
+					auto ptrA = GetMember<bool>(menu, offsetA);
+					auto ptrB = GetMember<bool>(menu, offsetB);
+					*ptrA = *ptrB = arg;
+				}
+			}
+		}
+
+	}
+
 	bool CanBeUpdated() {
-		static auto ui = RE::UI::GetSingleton();
-		static auto main = RE::Main::GetSingleton();
-		if (ui && main) {
-			auto cursor = ui->IsMenuOpen("CursorMenu");
-			auto dialogue = ui->IsMenuOpen("DialogueMenu");
-			if (cursor && dialogue) {
-				bool firstPerson = FirstPerson();
-				bool notPaused = !main->isGameMenuPaused;
-				bool noDialogueCamera = !DialogueCamera();
-				return (firstPerson && notPaused && noDialogueCamera);
+		static auto data = REL::Relocation<bool*>(REL::ID(883582)).get();
+		if (*data) {
+			static auto ui = RE::UI::GetSingleton();
+			static auto main = RE::Main::GetSingleton();
+			if (ui && main) {
+				auto cursor = ui->IsMenuOpen("CursorMenu");
+				auto dialogue = ui->IsMenuOpen("DialogueMenu");
+				if (cursor && dialogue) {
+					bool firstPerson = FirstPerson();
+					bool notPaused = !main->isGameMenuPaused;
+					bool noDialogueCamera = !DialogueCamera();
+					return (firstPerson && notPaused && noDialogueCamera);
+				}
 			}
 		}
 		return false;
@@ -94,7 +140,7 @@ namespace DEM_Utility {
 			auto fileTime = std::filesystem::last_write_time(filePath);
 			return std::chrono::clock_cast<std::chrono::system_clock>(fileTime);
 		}
-		throw std::runtime_error("Invalid path");
+		throw std::runtime_error("Invalid file on given path");
 	}
 
 }

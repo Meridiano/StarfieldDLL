@@ -2,20 +2,12 @@
 
 namespace DEM_Hooks {
 
+	#define MouseActive DEM_Utility::CanBeUpdated() && DEM_Values::Config::bUseMouse
+
 	struct MainFrameHook {
 		static std::uintptr_t NEW(std::uintptr_t a1, std::uintptr_t a2, std::int32_t a3, std::int32_t a4) {
-			SteadyTimePoint(newPoint, lastPoint, newDelta);
-			static auto lastDelta = newDelta;
-			if (lastDelta += newDelta; lastDelta >= 1.0F) {
-				static auto filePath = ConfigPath;
-				auto newTime = DEM_Utility::GetFiletime(filePath);
-				if (static auto lastTime = newTime; lastTime != newTime) {
-					DEM_Values::LoadConfig("MainFrameHook");
-					lastTime = newTime;
-				}
-				lastDelta -= 1.0F;
-			}
-			lastPoint = newPoint;
+			DEM_Process::EveryFrame::Config("MainFrameHook");
+			DEM_Process::EveryFrame::Mouse(MouseActive);
 			return OLD(a1, a2, a3, a4);
 		}
 		static inline REL::THook OLD{ REL::ID(140241), 0xC0, NEW };
@@ -24,14 +16,8 @@ namespace DEM_Hooks {
 	struct PlayerUpdateHook {
 		static void NEW(RE::PlayerCharacter* player, float delta) {
 			OLD(player, delta);
-			if (auto camera = RE::PlayerCamera::GetSingleton(); camera) {
-				if (auto cameraNode = camera->cameraRoot.get(); cameraNode) {
-					static bool previous = false;
-					bool current = DEM_Utility::CanBeUpdated();
-					DEM_Process::ModifyFromCursor(cameraNode, previous, current);
-					previous = current;
-				}
-			}
+			static DEM_Process::NodeModifier puh("PlayerUpdateHook");
+			puh.MakeAttempt(DEM_Values::Config::bUseMouse ? 0 : 1);
 		}
 		static inline REL::THook OLD{ REL::ID(99411), 0xE2, NEW };
 	};
@@ -39,16 +25,34 @@ namespace DEM_Hooks {
 	struct InputEventHook {
 		static void NEW(RE::BSInputEventSingleUser* singleUser, RE::InputEvent* queueHead) {
 			for (auto event = queueHead; event; event = event->next) {
-				if (event->eventType == RE::InputEvent::EventType::kCursorMove) {
-					auto cursorEvent = static_cast<DEM_Data::CursorMoveEvent*>(event);
-					DEM_Values::Shared::fCursorPosX = static_cast<float>(cursorEvent->posX);
-					DEM_Values::Shared::fCursorPosY = static_cast<float>(cursorEvent->posY);
+				switch (event->eventType) {
+					case RE::InputEvent::EventType::kCursorMove: {
+						auto cursorEvent = static_cast<DEM_Data::CursorMoveEvent*>(event);
+						if (MouseActive) {
+							// move cursor
+							cursorEvent->posX = std::int32_t(DEM_Values::Shared::fScreenWidth / 2.0F);
+							cursorEvent->posY = std::int32_t(DEM_Values::Shared::fScreenHeight / 2.0F);
+						} else {
+							// save cursor
+							DEM_Values::Shared::fCursorPosX = (float)cursorEvent->posX;
+							DEM_Values::Shared::fCursorPosY = (float)cursorEvent->posY;
+						}
+					}   break;
+					case RE::InputEvent::EventType::kMouseMove: {
+						auto mouseEvent = static_cast<DEM_Data::MouseMoveEvent*>(event);
+						DEM_Values::Shared::fMouseDeltaX = (float)mouseEvent->deltaX;
+						DEM_Values::Shared::fMouseDeltaY = (float)mouseEvent->deltaY;
+						static DEM_Process::NodeModifier ieh("InputEventHook");
+						ieh.MakeAttempt(DEM_Values::Config::bUseMouse ? 2 : 0);
+					}   break;
 				}
 			}
 			OLD(singleUser, queueHead);
 		}
 		static inline REL::THookVFT OLD{ REL::ID(469743), 0x1, NEW };
 	};
+
+	#undef MouseActive
 
 	struct PresentHook {
 		static HRESULT NEW(IDXGISwapChain* swapChain, std::uint32_t syncInterval, std::uint32_t flags) {
@@ -58,8 +62,8 @@ namespace DEM_Hooks {
 					static_cast<float>(desc.BufferDesc.Width),
 					static_cast<float>(desc.BufferDesc.Height)
 				};
-				DEM_Process::ModifyScreenSize(sizes.first, sizes.second);
-				DEM_Process::ModifyFrameDelta();
+				DEM_Process::EveryFrame::Screen(sizes.first, sizes.second);
+				DEM_Process::EveryFrame::Delta();
 			}
 			return OLD(swapChain, syncInterval, flags);
 		}
@@ -74,8 +78,8 @@ namespace DEM_Hooks {
 					static_cast<float>(desc.Width),
 					static_cast<float>(desc.Height)
 				};
-				DEM_Process::ModifyScreenSize(sizes.first, sizes.second);
-				DEM_Process::ModifyFrameDelta();
+				DEM_Process::EveryFrame::Screen(sizes.first, sizes.second);
+				DEM_Process::EveryFrame::Delta();
 			}
 			return OLD(swapChain, syncInterval, flags, params);
 		}
