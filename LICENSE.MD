@@ -2,6 +2,7 @@
 + AttachParentSlotsManager
 + ConComRunTextReplacement
 + ConsoleCommandRunner
++ DialogueEdgeMovement
 + EasyCraft
 + FasterQQQ
 + FontConfigSFSE
